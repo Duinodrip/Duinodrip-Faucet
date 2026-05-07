@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DuinoDrip – Free DUCO Faucet</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0d1117;
+            color: #e6edf3;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+        header { text-align: center; padding: 40px 20px 20px; }
+        header h1 { font-size: 2.8rem; color: #f0c040; letter-spacing: 2px; }
+        header p { color: #8b949e; margin-top: 8px; font-size: 1rem; }
+        .coin-icon {
+            font-size: 3.5rem; display: block; margin-bottom: 10px;
+            animation: spin 4s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotateY(0deg); }
+            50% { transform: rotateY(180deg); }
+            100% { transform: rotateY(360deg); }
+        }
+        .balance-card {
+            background: #161b22; border: 1px solid #30363d;
+            border-radius: 16px; padding: 30px 40px;
+            text-align: center; margin: 30px 0;
+            width: 100%; max-width: 480px;
+        }
+        .balance-label { color: #8b949e; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; }
+        .balance-value { font-size: 2.4rem; font-weight: 700; color: #f0c040; margin: 10px 0 4px; }
+        .balance-sub { color: #8b949e; font-size: 0.82rem; }
+        .claim-card {
+            background: #161b22; border: 1px solid #30363d;
+            border-radius: 16px; padding: 30px 40px;
+            width: 100%; max-width: 480px; margin-bottom: 30px;
+        }
+        .claim-card h2 { font-size: 1.1rem; color: #e6edf3; margin-bottom: 20px; }
+        input[type="text"] {
+            width: 100%; padding: 12px 16px;
+            background: #0d1117; border: 1px solid #30363d;
+            border-radius: 8px; color: #e6edf3;
+            font-size: 1rem; outline: none; transition: border-color 0.2s;
+        }
+        input[type="text"]:focus { border-color: #f0c040; }
+        button#claimBtn {
+            width: 100%; margin-top: 16px; padding: 14px;
+            background: linear-gradient(135deg, #f0c040, #e08000);
+            border: none; border-radius: 8px; color: #0d1117;
+            font-size: 1rem; font-weight: 700; cursor: pointer;
+            transition: opacity 0.2s, transform 0.1s;
+        }
+        button#claimBtn:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
+        button#claimBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+        #message {
+            margin-top: 16px; padding: 12px 16px;
+            border-radius: 8px; font-size: 0.9rem; display: none;
+        }
+        .msg-success { background: #1a4731; color: #3fb950; border: 1px solid #3fb950; }
+        .msg-error { background: #3d1a1a; color: #f85149; border: 1px solid #f85149; }
+        .info-section { max-width: 480px; width: 100%; margin-bottom: 30px; }
+        .info-section h3 { color: #8b949e; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+        .info-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 10px 0; border-bottom: 1px solid #21262d; font-size: 0.9rem;
+        }
+        .info-item:last-child { border-bottom: none; }
+        .info-item span:first-child { color: #8b949e; }
+        .info-item span:last-child { color: #e6edf3; font-weight: 600; }
+        footer { color: #30363d; font-size: 0.75rem; text-align: center; padding: 20px; }
+        footer a { color: #58a6ff; text-decoration: none; }
+    </style>
+</head>
+<body>
+
+<header>
+    <span class="coin-icon">🪙</span>
+    <h1>DuinoDrip</h1>
+    <p>Free Duino-Coin faucet — claim 1 DUCO every 24 hours</p>
+</header>
+
+<div class="balance-card">
+    <div class="balance-label">Faucet Balance (atixplay)</div>
+    <div class="balance-value" id="balanceDisplay">Loading...</div>
+    <div class="balance-sub" id="balanceSub">Fetching balance...</div>
+</div>
+
+<div class="claim-card">
+    <h2>Claim 1 DUCO</h2>
+    <input type="text" id="usernameInput" placeholder="Enter your Duino-Coin username" autocomplete="off">
+    <button id="claimBtn">Claim 1 DUCO</button>
+    <div id="message"></div>
+</div>
+
+<div class="info-section">
+    <h3>How it works</h3>
+    <div class="info-item"><span>Amount per claim</span><span>1 DUCO</span></div>
+    <div class="info-item"><span>Cooldown period</span><span>24 hours</span></div>
+    <div class="info-item"><span>Faucet owner</span><span>atixplay</span></div>
+</div>
+
+<footer>
+    <p>DuinoDrip is not affiliated with the official <a href="https://duinocoin.com" target="_blank">Duino-Coin</a> team.</p>
+</footer>
+
+<script>
+    async function fetchBalance() {
+        const balanceDisplay = document.getElementById("balanceDisplay");
+        const balanceSub = document.getElementById("balanceSub");
+        try {
+            const res = await fetch("https://server.duinocoin.com/v2/users/atixplay");
+            const data = await res.json();
+            if (data.success && data.result && data.result.balance) {
+                const bal = parseFloat(data.result.balance.balance);
+                balanceDisplay.textContent = bal.toFixed(2) + " DUCO";
+                balanceSub.textContent = "Last updated: " + new Date().toLocaleTimeString();
+            } else {
+                balanceDisplay.textContent = "Unavailable";
+                balanceSub.textContent = "Could not read balance";
+            }
+        } catch (e) {
+            balanceDisplay.textContent = "Unavailable";
+            balanceSub.textContent = "Retrying soon...";
+            setTimeout(fetchBalance, 10000);
+        }
+    }
+
+    document.getElementById("claimBtn").addEventListener("click", async function () {
+        const username = document.getElementById("usernameInput").value.trim();
+        const messageDiv = document.getElementById("message");
+        messageDiv.style.display = "none";
+        messageDiv.className = "";
+
+        if (!username) {
+            messageDiv.textContent = "Please enter your Duino-Coin username.";
+            messageDiv.className = "msg-error";
+            messageDiv.style.display = "block";
+            return;
+        }
+
+        this.disabled = true;
+        this.textContent = "Sending...";
+
+        try {
+            const res = await fetch("/.netlify/functions/claim", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username })
+            });
+            const data = await res.json();
+            messageDiv.textContent = data.message;
+            messageDiv.className = data.success ? "msg-success" : "msg-error";
+            messageDiv.style.display = "block";
+            if (data.success) fetchBalance();
+        } catch (e) {
+            messageDiv.textContent = "Network error. Please try again.";
+            messageDiv.className = "msg-error";
+            messageDiv.style.display = "block";
+        }
+
+        this.textContent = "Claim 1 DUCO";
+        this.disabled = false;
+    });
+
+    fetchBalance();
+    setInterval(fetchBalance, 30000);
+</script>
+</body>
+</html>
